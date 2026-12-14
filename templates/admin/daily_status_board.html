@@ -1,0 +1,77 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}{{ board_title }} | {{ site_rules.company_name|default:"PulseFace HRMS" }}{% endblock %}
+{% block page_title %}{{ board_title }}{% endblock %}
+
+{% block content %}
+<div class="card-modern p-3 mb-4">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small text-muted mb-1">Date</label>
+      <input type="date" name="date" value="{{ target_date }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small text-muted mb-1">Department</label>
+      <select name="department" class="form-select form-select-sm">
+        <option value="">All Departments</option>
+        {% for d in departments %}
+          <option value="{{ d.id }}" {% if dept_id == d.id|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-sm btn-primary w-100">View Date</button>
+    </div>
+  </form>
+</div>
+
+<div class="card-modern p-3 mb-4">
+  <h6 class="fw-bold mb-3">{{ board_title }} on {{ target_date }}</h6>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr><th>Employee</th><th>Department</th><th>Check In</th><th>Check Out</th><th>Late (m)</th><th>Early Exit (m)</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for rec in records %}
+          <tr>
+            <td><strong>{{ rec.employee.full_name }}</strong> <span class="text-muted small">({{ rec.employee.employee_id }})</span></td>
+            <td>{{ rec.employee.department.name|default:"—" }}</td>
+            <td>{{ rec.check_in|time:"h:i A"|default:"—" }}</td>
+            <td>{{ rec.check_out|time:"h:i A"|default:"—" }}</td>
+            <td>{{ rec.late_minutes }}</td>
+            <td>{{ rec.early_departure_minutes }}</td>
+            <td>{% include "components/status_badge.html" with status=rec.status %}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center py-3 text-muted">No matching attendance records for {{ target_date }}.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if board_type == 'absent' and unmarked_absent_employees %}
+<div class="card-modern p-3">
+  <h6 class="fw-bold text-danger mb-3"><i class="fa-solid fa-user-clock me-2"></i>Unmarked Active Employees (No Check-In on {{ target_date }})</h6>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Employee ID</th><th>Name</th><th>Department</th><th>Designation</th><th class="text-end">Action</th></tr></thead>
+      <tbody>
+        {% for emp in unmarked_absent_employees %}
+          <tr>
+            <td><code>{{ emp.employee_id }}</code></td>
+            <td class="fw-semibold">{{ emp.full_name }}</td>
+            <td>{{ emp.department.name|default:"—" }}</td>
+            <td>{{ emp.designation }}</td>
+            <td class="text-end">
+              <a href="{% url 'attendance:manual_create' %}?employee={{ emp.pk }}" class="btn btn-sm btn-outline-primary">Mark Manually</a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

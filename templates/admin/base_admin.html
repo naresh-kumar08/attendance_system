@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block shell %}
+<div class="app-shell">
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+  <aside id="appSidebar" class="sidebar">
+    <div class="sidebar-brand">
+      <img src="{% static 'images/logo.svg' %}" alt="Logo" width="34" height="34">
+      <div>
+        <div class="fw-bold text-white lh-sm">{{ site_rules.company_name|default:"PulseFace HRMS" }}</div>
+        <div class="text-secondary" style="font-size: 0.72rem;">Enterprise Admin</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="sidebar-section">Overview</div>
+      <a href="{% url 'attendance:admin_dashboard' %}" class="sidebar-link {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">
+        <i class="fa-solid fa-gauge-high"></i><span>Dashboard</span>
+      </a>
+      <a href="{% url 'attendance:kiosk' %}" class="sidebar-link {% if request.resolver_match.url_name == 'kiosk' %}active{% endif %}">
+        <i class="fa-solid fa-camera"></i><span>Face Kiosk Terminal</span>
+      </a>
+
+      <div class="sidebar-section">Workforce</div>
+      <a href="{% url 'employees:list' %}" class="sidebar-link {% if request.resolver_match.app_name == 'employees' or request.resolver_match.app_name == 'face_recognition_app' %}active{% endif %}">
+        <i class="fa-solid fa-users"></i><span>Employees</span>
+      </a>
+      <a href="{% url 'departments:list' %}" class="sidebar-link {% if request.resolver_match.app_name == 'departments' %}active{% endif %}">
+        <i class="fa-solid fa-building"></i><span>Departments</span>
+      </a>
+
+      <div class="sidebar-section">Attendance</div>
+      <a href="{% url 'attendance:history' %}" class="sidebar-link {% if request.resolver_match.url_name == 'history' or request.resolver_match.url_name == 'manual_create' or request.resolver_match.url_name == 'edit' %}active{% endif %}">
+        <i class="fa-solid fa-clipboard-list"></i><span>All Records</span>
+      </a>
+      <a href="{% url 'attendance:status_board' 'present' %}" class="sidebar-link {% if request.resolver_match.kwargs.board_type == 'present' %}active{% endif %}">
+        <i class="fa-solid fa-user-check"></i><span>Present Employees</span>
+      </a>
+      <a href="{% url 'attendance:status_board' 'absent' %}" class="sidebar-link {% if request.resolver_match.kwargs.board_type == 'absent' %}active{% endif %}">
+        <i class="fa-solid fa-user-xmark"></i><span>Absent Employees</span>
+      </a>
+      <a href="{% url 'attendance:status_board' 'late' %}" class="sidebar-link {% if request.resolver_match.kwargs.board_type == 'late' %}active{% endif %}">
+        <i class="fa-solid fa-clock"></i><span>Late Arrivals</span>
+      </a>
+      <a href="{% url 'attendance:status_board' 'early' %}" class="sidebar-link {% if request.resolver_match.kwargs.board_type == 'early' %}active{% endif %}">
+        <i class="fa-solid fa-person-walking-arrow-right"></i><span>Early Departures</span>
+      </a>
+      <a href="{% url 'attendance:leaves' %}" class="sidebar-link {% if request.resolver_match.url_name == 'leaves' %}active{% endif %}">
+        <i class="fa-solid fa-plane-departure"></i><span>Leave Requests</span>
+      </a>
+
+      <div class="sidebar-section">Analytics &amp; Rules</div>
+      <a href="{% url 'reports:dashboard' %}" class="sidebar-link {% if request.resolver_match.app_name == 'reports' %}active{% endif %}">
+        <i class="fa-solid fa-chart-pie"></i><span>Reports &amp; Exports</span>
+      </a>
+      <a href="{% url 'attendance:holidays' %}" class="sidebar-link {% if request.resolver_match.url_name == 'holidays' %}active{% endif %}">
+        <i class="fa-solid fa-calendar-days"></i><span>Holidays</span>
+      </a>
+      <a href="{% url 'attendance:settings' %}" class="sidebar-link {% if request.resolver_match.url_name == 'settings' %}active{% endif %}">
+        <i class="fa-solid fa-sliders"></i><span>Rules &amp; Timings</span>
+      </a>
+      <a href="{% url 'attendance:activity_logs' %}" class="sidebar-link {% if request.resolver_match.url_name == 'activity_logs' %}active{% endif %}">
+        <i class="fa-solid fa-shield-halved"></i><span>Activity Audit Logs</span>
+      </a>
+      {% if request.user.is_superuser or request.user.can_manage_admins %}
+      <a href="{% url 'accounts:admin_account_list' %}" class="sidebar-link {% if 'admin_account' in request.resolver_match.url_name %}active{% endif %}">
+        <i class="fa-solid fa-user-shield"></i><span>Admin Accounts</span>
+      </a>
+      {% endif %}
+    </nav>
+  </aside>
+
+  <div class="main-area">
+    <header class="topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button id="sidebarToggleBtn" class="btn btn-sm btn-outline-secondary d-lg-none" type="button">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+        <div>
+          <h5 class="mb-0 fw-bold">{% block page_title %}Admin Dashboard{% endblock %}</h5>
+          <div class="small text-muted d-none d-sm-block"><span data-live-date></span> &bull; <span data-live-clock></span> IST</div>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-theme-toggle title="Toggle Dark/Light Theme">
+          <i class="fa-solid fa-moon" data-theme-icon></i>
+        </button>
+        <div class="dropdown">
+          <button class="btn btn-sm btn-outline-secondary dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown">
+            <i class="fa-solid fa-user-shield text-primary"></i>
+            <span class="d-none d-md-inline fw-semibold">{{ request.user.username }}</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end shadow">
+            <li><span class="dropdown-item-text small text-muted">Role: Admin</span></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="{% url 'accounts:change_password' %}"><i class="fa-solid fa-key me-2"></i>Change Password</a></li>
+            <li>
+              <form method="post" action="{% url 'accounts:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="dropdown-item text-danger"><i class="fa-solid fa-right-from-bracket me-2"></i>Logout</button>
+              </form>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+    <main class="content-wrap">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

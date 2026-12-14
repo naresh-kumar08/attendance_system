@@ -1,0 +1,131 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Employees | {{ site_rules.company_name|default:"PulseFace HRMS" }}{% endblock %}
+{% block page_title %}Employee Directory{% endblock %}
+
+{% block content %}
+<div class="card-modern p-3 mb-4">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small text-muted mb-1">Search</label>
+      <input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="Name, Employee ID, Email, Phone...">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-muted mb-1">Department</label>
+      <select name="department" class="form-select form-select-sm">
+        <option value="">All Departments</option>
+        {% for d in departments %}
+          <option value="{{ d.id }}" {% if dept_id == d.id|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-muted mb-1">Account Status</label>
+      <select name="status" class="form-select form-select-sm">
+        <option value="">All</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-muted mb-1">Face Status</label>
+      <select name="face_status" class="form-select form-select-sm">
+        <option value="">All</option>
+        {% for val, label in face_choices %}
+          <option value="{{ val }}" {% if face_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-sm btn-primary flex-grow-1"><i class="fa-solid fa-magnifying-glass me-1"></i>Filter</button>
+      <a href="{% url 'employees:create' %}" class="btn btn-sm btn-success" title="Add Employee"><i class="fa-solid fa-plus"></i> Add</a>
+    </div>
+  </form>
+</div>
+
+<div class="card-modern p-3">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Employee</th>
+          <th>Employee ID</th>
+          <th>Department</th>
+          <th>Contact</th>
+          <th>Account</th>
+          <th>Face Biometrics</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for emp in employees %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <div class="avatar-circle">
+                  {% if emp.profile_photo %}
+                    <img src="{{ emp.profile_photo.url }}" alt="{{ emp.full_name }}">
+                  {% else %}
+                    {{ emp.initials }}
+                  {% endif %}
+                </div>
+                <div>
+                  <a href="{% url 'employees:detail' emp.pk %}" class="fw-semibold text-decoration-none">{{ emp.full_name }}</a>
+                  <div class="small text-muted">{{ emp.designation }}</div>
+                </div>
+              </div>
+            </td>
+            <td><code>{{ emp.employee_id }}</code></td>
+            <td>{{ emp.department.name|default:"—" }}</td>
+            <td class="small">
+              <div>{{ emp.email }}</div>
+              <div class="text-muted">{{ emp.phone_number }}</div>
+            </td>
+            <td>
+              {% if emp.account_status == 'ACTIVE' %}
+                <span class="badge badge-soft-success rounded-pill">Active</span>
+              {% else %}
+                <span class="badge badge-soft-danger rounded-pill">{{ emp.get_account_status_display }}</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if emp.face_registration_status == 'REGISTERED' %}
+                <span class="badge badge-soft-success rounded-pill"><i class="fa-solid fa-face-smile me-1"></i>Registered</span>
+              {% else %}
+                <span class="badge badge-soft-warning rounded-pill"><i class="fa-solid fa-triangle-exclamation me-1"></i>Not Registered</span>
+              {% endif %}
+            </td>
+            <td class="text-end text-nowrap">
+              <a href="{% url 'face_recognition_app:enroll_face_page' emp.pk %}" class="btn btn-sm btn-outline-primary" title="Register / Update Face">
+                <i class="fa-solid fa-camera"></i>
+              </a>
+              <a href="{% url 'employees:detail' emp.pk %}" class="btn btn-sm btn-outline-secondary" title="View Profile">
+                <i class="fa-solid fa-eye"></i>
+              </a>
+              <a href="{% url 'employees:edit' emp.pk %}" class="btn btn-sm btn-outline-secondary" title="Edit">
+                <i class="fa-solid fa-pen"></i>
+              </a>
+              <form method="post" action="{% url 'employees:toggle_status' emp.pk %}" class="d-inline">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-warning" title="Toggle Active/Inactive">
+                  <i class="fa-solid fa-power-off"></i>
+                </button>
+              </form>
+              <form method="post" action="{% url 'employees:delete' emp.pk %}" class="d-inline" onsubmit="return confirm('Permanently delete {{ emp.full_name }} and all their records?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Employee">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center py-4 text-muted">No employees match your filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "components/pagination.html" %}
+</div>
+{% endblock %}

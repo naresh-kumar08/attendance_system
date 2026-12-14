@@ -1,0 +1,17 @@
+{% if status == 'PRESENT' %}
+  <span class="badge badge-soft-success rounded-pill px-2 py-1"><i class="fa-solid fa-check me-1"></i>Present</span>
+{% elif status == 'LATE' %}
+  <span class="badge badge-soft-warning rounded-pill px-2 py-1"><i class="fa-regular fa-clock me-1"></i>Late</span>
+{% elif status == 'ABSENT' %}
+  <span class="badge badge-soft-danger rounded-pill px-2 py-1"><i class="fa-solid fa-xmark me-1"></i>Absent</span>
+{% elif status == 'HALF_DAY' %}
+  <span class="badge badge-soft-info rounded-pill px-2 py-1"><i class="fa-solid fa-circle-half-stroke me-1"></i>Half Day</span>
+{% elif status == 'LEAVE' %}
+  <span class="badge badge-soft-muted rounded-pill px-2 py-1"><i class="fa-solid fa-plane-departure me-1"></i>Leave</span>
+{% elif status == 'WFH' %}
+  <span class="badge badge-soft-primary rounded-pill px-2 py-1"><i class="fa-solid fa-house-laptop me-1"></i>WFH</span>
+{% elif status == 'HOLIDAY' %}
+  <span class="badge badge-soft-info rounded-pill px-2 py-1"><i class="fa-solid fa-calendar-day me-1"></i>Holiday</span>
+{% else %}
+  <span class="badge bg-secondary rounded-pill">{{ status }}</span>
+{% endif %}

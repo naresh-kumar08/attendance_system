@@ -1,0 +1,69 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Activity Audit Logs{% endblock %}
+{% block page_title %}System Activity &amp; Audit Logs{% endblock %}
+
+{% block content %}
+<div class="card-modern p-3 mb-4">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label small text-muted mb-1">Search Logs</label>
+      <input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="Actor, model, target ID, description...">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small text-muted mb-1">Action Type</label>
+      <select name="action" class="form-select form-select-sm">
+        <option value="">All Actions</option>
+        {% for val, label in action_choices %}
+          <option value="{{ val }}" {% if action_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+      <button type="submit" class="btn btn-sm btn-primary flex-grow-1">Filter Logs</button>
+      <a href="{% url 'attendance:activity_logs' %}" class="btn btn-sm btn-outline-secondary">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="card-modern p-3">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Actor</th>
+          <th>Action</th>
+          <th>Target</th>
+          <th>Description &amp; Changes</th>
+          <th>IP</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in logs %}
+          <tr>
+            <td class="small text-nowrap">{{ log.timestamp|date:"d M Y, h:i A" }}</td>
+            <td><strong>{{ log.actor_username }}</strong></td>
+            <td><span class="badge badge-soft-primary">{{ log.get_action_display }}</span></td>
+            <td class="small">{{ log.target_model }} <code>{{ log.target_id }}</code></td>
+            <td class="small">
+              <div>{{ log.description }}</div>
+              {% if log.previous_value or log.new_value %}
+                <details class="mt-1">
+                  <summary class="text-primary" style="cursor:pointer;">Inspect payload</summary>
+                  {% if log.previous_value %}<div class="text-danger">Prev: <code>{{ log.previous_value }}</code></div>{% endif %}
+                  {% if log.new_value %}<div class="text-success">New: <code>{{ log.new_value }}</code></div>{% endif %}
+                </details>
+              {% endif %}
+            </td>
+            <td class="small text-muted">{{ log.ip_address|default:"—" }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-center py-4 text-muted">No audit records found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "components/pagination.html" %}
+</div>
+{% endblock %}

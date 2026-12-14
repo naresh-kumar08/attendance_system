@@ -1,0 +1,73 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Attendance Rules &amp; Settings{% endblock %}
+{% block page_title %}Working Hours &amp; Recognition Rules{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card-modern p-4">
+      <h5 class="fw-bold mb-3"><i class="fa-solid fa-sliders text-primary me-2"></i>System Configuration</h5>
+      <form method="post">
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-md-12">
+            <label class="form-label small fw-semibold">Company / Organization Name</label>
+            {{ form.company_name }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Office Start Time</label>
+            {{ form.office_start_time }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Office End Time</label>
+            {{ form.office_end_time }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Grace Period (Minutes)</label>
+            {{ form.grace_period_minutes }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Half Day Threshold (Hours)</label>
+            {{ form.half_day_threshold_hours }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Full Day Threshold (Hours)</label>
+            {{ form.full_day_threshold_hours }}
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Overtime Threshold (Hours)</label>
+            {{ form.overtime_threshold_hours }}
+          </div>
+          <div class="col-md-12">
+            <label class="form-label small fw-semibold">Weekly Off Days</label>
+            <div class="d-flex flex-wrap gap-3 p-2 border rounded">
+              {% for cb in form.weekly_off_days %}
+                <label class="form-check-label small d-flex align-items-center gap-1">{{ cb.tag }} {{ cb.choice_label }}</label>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Face Match Threshold (Cosine)</label>
+            {{ form.face_match_threshold }}
+            <div class="form-text small">Recommended SFace: 0.38 – 0.45</div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Min Liveness Score (0–1)</label>
+            {{ form.liveness_min_score }}
+          </div>
+          <div class="col-md-4 d-flex align-items-center pt-3">
+            <div class="form-check">
+              {{ form.require_liveness_challenge }}
+              <label class="form-check-label small fw-semibold" for="{{ form.require_liveness_challenge.id_for_label }}">Enforce Anti-Spoof Liveness</label>
+            </div>
+          </div>
+        </div>
+        <div class="mt-4">
+          <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk me-1"></i>Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

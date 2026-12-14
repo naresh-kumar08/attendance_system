@@ -1,0 +1,61 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Admin Accounts{% endblock %}
+{% block page_title %}Admin Accounts &amp; Permissions{% endblock %}
+
+{% block content %}
+<div class="card-modern p-3 mb-3 d-flex justify-content-between align-items-center">
+  <div class="small text-muted">Manage administrator accounts and granular module permissions.</div>
+  <a href="{% url 'accounts:admin_account_create' %}" class="btn btn-sm btn-primary"><i class="fa-solid fa-plus me-1"></i>New Admin Account</a>
+</div>
+
+<div class="card-modern p-3">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Username</th>
+          <th>Name / Email</th>
+          <th>Permissions</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for adm in admins %}
+          <tr>
+            <td>
+              <strong>{{ adm.username }}</strong>
+              {% if adm.is_superuser %}<span class="badge badge-soft-primary ms-1">Superuser</span>{% endif %}
+            </td>
+            <td class="small">
+              <div>{{ adm.get_full_name|default:"—" }}</div>
+              <div class="text-muted">{{ adm.email }}</div>
+            </td>
+            <td class="small">
+              {% if adm.is_superuser or adm.can_manage_employees %}<span class="badge badge-soft-info me-1">Employees</span>{% endif %}
+              {% if adm.is_superuser or adm.can_edit_attendance %}<span class="badge badge-soft-info me-1">Attendance</span>{% endif %}
+              {% if adm.is_superuser or adm.can_manage_settings %}<span class="badge badge-soft-info me-1">Settings</span>{% endif %}
+              {% if adm.is_superuser or adm.can_export_reports %}<span class="badge badge-soft-info me-1">Reports</span>{% endif %}
+              {% if adm.is_superuser or adm.can_manage_admins %}<span class="badge badge-soft-warning">Admins</span>{% endif %}
+            </td>
+            <td>
+              {% if adm.is_active %}<span class="badge badge-soft-success">Active</span>
+              {% else %}<span class="badge badge-soft-danger">Inactive</span>{% endif %}
+            </td>
+            <td class="text-end text-nowrap">
+              <a href="{% url 'accounts:admin_account_edit' adm.pk %}" class="btn btn-sm btn-outline-secondary"><i class="fa-solid fa-pen"></i></a>
+              {% if adm != request.user %}
+                <form method="post" action="{% url 'accounts:admin_account_toggle' adm.pk %}" class="d-inline">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-warning" title="Toggle Active"><i class="fa-solid fa-power-off"></i></button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% extends "admin/base_admin.html" %}
+{% load static %}
+
+{% block title %}Face Kiosk Terminal | {{ site_rules.company_name|default:"PulseFace HRMS" }}{% endblock %}
+{% block page_title %}Face Recognition Attendance Kiosk{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card-modern p-3">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+          <h5 class="fw-bold mb-0"><i class="fa-solid fa-camera text-primary me-2"></i>Live Recognition Terminal</h5>
+          <div class="small text-muted">Stand in front of the camera — Check-In / Check-Out is determined automatically</div>
+        </div>
+        <div class="d-flex gap-2">
+          <button id="startKioskBtn" class="btn btn-sm btn-primary"><i class="fa-solid fa-play me-1"></i>Start Camera</button>
+          <button id="manualScanBtn" class="btn btn-sm btn-outline-success" disabled><i class="fa-solid fa-bolt me-1"></i>Scan Now</button>
+        </div>
+      </div>
+
+      <div class="camera-stage mb-3">
+        <video id="kioskVideo" autoplay playsinline muted></video>
+        <canvas id="kioskOverlay"></canvas>
+        <div class="camera-hud-top">
+          <div id="kioskStatus" class="hud-pill"><span>Click Start Camera to begin</span></div>
+          <div class="hud-pill"><i class="fa-solid fa-shield-halved text-info"></i> Anti-Spoof Active</div>
+        </div>
+      </div>
+
+      <div id="kioskResultBanner" class="d-none"></div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card-modern p-3 h-100">
+      <h6 class="fw-bold mb-3"><i class="fa-solid fa-list-check text-primary me-2"></i>Today's Live Scans ({{ today|date:"d M Y" }})</h6>
+      <div id="liveScanFeed" class="d-flex flex-column gap-2">
+        {% for log in today_logs %}
+          <div class="p-2 rounded border d-flex justify-content-between align-items-center">
+            <div>
+              <div class="fw-semibold small">{{ log.employee.full_name }}</div>
+              <div class="text-muted" style="font-size: 0.78rem;">{{ log.employee.employee_id }} &bull; In: {{ log.check_in|time:"h:i A"|default:"—" }} / Out: {{ log.check_out|time:"h:i A"|default:"—" }}</div>
+            </div>
+            {% include "components/status_badge.html" with status=log.status %}
+          </div>
+        {% empty %}
+          <p id="emptyFeedMsg" class="text-muted small mb-0">No attendance marked yet today.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/face_camera.js' %}"></script>
+<script>
+(function () {
+  const banner = document.getElementById("kioskResultBanner");
+  const feed = document.getElementById("liveScanFeed");
+  const startBtn = document.getElementById("startKioskBtn");
+  const scanBtn = document.getElementById("manualScanBtn");
+
+  const controller = new FaceCameraController({
+    videoId: "kioskVideo",
+    canvasId: "kioskOverlay",
+    statusId: "kioskStatus",
+    detectUrl: "{% url 'face_recognition_app:api_detect_preview' %}",
+    markUrl: "{% url 'face_recognition_app:api_mark_attendance' %}",
+    mode: "attendance",
+    onAttendanceSuccess: (data) => {
+      banner.className = "alert alert-success border-0 shadow-sm mb-0";
+      banner.innerHTML = `
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <div>
+            <h6 class="fw-bold mb-1"><i class="fa-solid fa-circle-check me-2"></i>${data.message}</h6>
+            <div class="small">
+              <strong>${data.employee_name}</strong> (${data.employee_id}) &bull;
+              <strong>${data.action_label}</strong> at ${data.time} on ${data.date} &bull;
+              Status: <span class="badge bg-success">${data.status}</span>
+              ${data.action === "CHECK_OUT" ? ` &bull; Worked: <strong>${data.working_hours}</strong>` : ""}
+            </div>
+          </div>
+          <span class="badge bg-dark">Match ${data.confidence}%</span>
+        </div>
+      `;
+      const emptyMsg = document.getElementById("emptyFeedMsg");
+      if (emptyMsg) emptyMsg.remove();
+      const item = document.createElement("div");
+      item.className = "p-2 rounded border border-success d-flex justify-content-between align-items-center";
+      item.innerHTML = `
+        <div>
+          <div class="fw-semibold small">${data.employee_name}</div>
+          <div class="text-muted" style="font-size: 0.78rem;">${data.employee_id} &bull; ${data.action_label} at ${data.time}</div>
+        </div>
+        <span class="badge badge-soft-success rounded-pill">${data.status}</span>
+      `;
+      feed.prepend(item);
+      window.PF.showToast(`${data.action_label}: ${data.employee_name}`, "success");
+    },
+    onAttendanceError: (msg) => {
+      banner.className = "alert alert-danger border-0 shadow-sm mb-0";
+      banner.innerHTML = `<i class="fa-solid fa-circle-exclamation me-2"></i>${msg}`;
+    }
+  });
+
+  startBtn.addEventListener("click", async () => {
+    const ok = await controller.startCamera();
+    if (ok) {
+      startBtn.disabled = true;
+      scanBtn.disabled = false;
+    }
+  });
+  scanBtn.addEventListener("click", () => controller.runAttendanceBurst());
+})();
+</script>
+{% endblock %}

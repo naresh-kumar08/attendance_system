@@ -1,0 +1,110 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Attendance History | {{ site_rules.company_name|default:"PulseFace HRMS" }}{% endblock %}
+{% block page_title %}Attendance History &amp; Records{% endblock %}
+
+{% block content %}
+<div class="card-modern p-3 mb-4">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small text-muted mb-1">Employee Name / ID</label>
+      <input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="Search employee...">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-muted mb-1">Department</label>
+      <select name="department" class="form-select form-select-sm">
+        <option value="">All Departments</option>
+        {% for d in departments %}
+          <option value="{{ d.id }}" {% if dept_id == d.id|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-muted mb-1">Status</label>
+      <select name="status" class="form-select form-select-sm">
+        <option value="">All Statuses</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small text-muted mb-1">From Date</label>
+      <input type="date" name="date_from" value="{{ date_from }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small text-muted mb-1">To Date</label>
+      <input type="date" name="date_to" value="{{ date_to }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-1 d-grid">
+      <button type="submit" class="btn btn-sm btn-primary"><i class="fa-solid fa-filter"></i></button>
+    </div>
+  </form>
+  <div class="mt-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div class="btn-group btn-group-sm">
+      <a href="{% url 'attendance:history' %}" class="btn {% if not quick_view %}btn-primary{% else %}btn-outline-secondary{% endif %}">All</a>
+      <a href="?view=late" class="btn {% if quick_view == 'late' %}btn-warning{% else %}btn-outline-secondary{% endif %}">Late Arrivals</a>
+      <a href="?view=early" class="btn {% if quick_view == 'early' %}btn-info{% else %}btn-outline-secondary{% endif %}">Early Departures</a>
+    </div>
+    <a href="{% url 'attendance:manual_create' %}" class="btn btn-sm btn-success"><i class="fa-solid fa-plus me-1"></i>Mark Attendance Manually</a>
+  </div>
+</div>
+
+<div class="card-modern p-3">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Employee</th>
+          <th>Date</th>
+          <th>Check In</th>
+          <th>Check Out</th>
+          <th>Hours</th>
+          <th>Late / Early / OT</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rec in records %}
+          <tr>
+            <td>
+              <div class="fw-semibold">{{ rec.employee.full_name }}</div>
+              <div class="small text-muted"><code>{{ rec.employee.employee_id }}</code> &bull; {{ rec.employee.department.name|default:"—" }}</div>
+            </td>
+            <td>{{ rec.date|date:"d M Y" }}</td>
+            <td>
+              {% if rec.check_in %}{{ rec.check_in|time:"h:i A" }}
+                <div class="text-muted" style="font-size: 0.72rem;">{{ rec.get_check_in_method_display }}</div>
+              {% else %}—{% endif %}
+            </td>
+            <td>
+              {% if rec.check_out %}{{ rec.check_out|time:"h:i A" }}
+                <div class="text-muted" style="font-size: 0.72rem;">{{ rec.get_check_out_method_display|default:"" }}</div>
+              {% else %}—{% endif %}
+            </td>
+            <td>{{ rec.working_hours }} hrs</td>
+            <td class="small">
+              {% if rec.late_minutes %}<span class="text-warning">L: {{ rec.late_minutes }}m</span>{% endif %}
+              {% if rec.early_departure_minutes %}<span class="text-info ms-1">E: {{ rec.early_departure_minutes }}m</span>{% endif %}
+              {% if rec.overtime_minutes %}<span class="text-success ms-1">OT: {{ rec.overtime_minutes }}m</span>{% endif %}
+              {% if not rec.late_minutes and not rec.early_departure_minutes and not rec.overtime_minutes %}<span class="text-muted">—</span>{% endif %}
+            </td>
+            <td>{% include "components/status_badge.html" with status=rec.status %}</td>
+            <td class="text-end text-nowrap">
+              <a href="{% url 'attendance:edit' rec.pk %}" class="btn btn-sm btn-outline-primary" title="Edit with Audit"><i class="fa-solid fa-pen"></i></a>
+              <form method="post" action="{% url 'attendance:delete' rec.pk %}" class="d-inline" onsubmit="return confirm('Delete this attendance record? Action will be recorded in Audit Logs.');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete with Audit"><i class="fa-solid fa-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8" class="text-center py-4 text-muted">No attendance records found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "components/pagination.html" %}
+</div>
+{% endblock %}

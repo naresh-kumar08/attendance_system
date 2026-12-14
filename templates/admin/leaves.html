@@ -1,0 +1,54 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Leave Requests{% endblock %}
+{% block page_title %}Leave &amp; WFH Requests{% endblock %}
+
+{% block content %}
+<div class="card-modern p-3 mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <div class="btn-group btn-group-sm">
+    <a href="{% url 'attendance:leaves' %}" class="btn {% if not status_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}">All</a>
+    <a href="?status=PENDING" class="btn {% if status_filter == 'PENDING' %}btn-warning{% else %}btn-outline-secondary{% endif %}">Pending</a>
+    <a href="?status=APPROVED" class="btn {% if status_filter == 'APPROVED' %}btn-success{% else %}btn-outline-secondary{% endif %}">Approved</a>
+    <a href="?status=REJECTED" class="btn {% if status_filter == 'REJECTED' %}btn-danger{% else %}btn-outline-secondary{% endif %}">Rejected</a>
+  </div>
+</div>
+
+<div class="card-modern p-3">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Employee</th><th>Type</th><th>Period</th><th>Reason</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+      <tbody>
+        {% for lv in leaves %}
+          <tr>
+            <td><strong>{{ lv.employee.full_name }}</strong> <span class="small text-muted">({{ lv.employee.employee_id }})</span></td>
+            <td><span class="badge badge-soft-primary">{{ lv.get_leave_type_display }}</span></td>
+            <td class="small">{{ lv.start_date|date:"d M Y" }} — {{ lv.end_date|date:"d M Y" }}</td>
+            <td class="small">{{ lv.reason|truncatechars:70 }}</td>
+            <td>
+              {% if lv.status == 'APPROVED' %}<span class="badge badge-soft-success">Approved</span>
+              {% elif lv.status == 'REJECTED' %}<span class="badge badge-soft-danger">Rejected</span>
+              {% else %}<span class="badge badge-soft-warning">Pending</span>{% endif %}
+            </td>
+            <td class="text-end text-nowrap">
+              {% if lv.status == 'PENDING' %}
+                <form method="post" action="{% url 'attendance:leave_action' lv.pk 'approve' %}" class="d-inline">
+                  {% csrf_token %}
+                  <button class="btn btn-sm btn-success" type="submit"><i class="fa-solid fa-check"></i> Approve</button>
+                </form>
+                <form method="post" action="{% url 'attendance:leave_action' lv.pk 'reject' %}" class="d-inline">
+                  {% csrf_token %}
+                  <button class="btn btn-sm btn-outline-danger" type="submit"><i class="fa-solid fa-xmark"></i> Reject</button>
+                </form>
+              {% else %}
+                <span class="small text-muted">Reviewed by {{ lv.approved_by.username|default:"—" }}</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="text-center py-4 text-muted">No leave requests found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "employee/base_employee.html" %}
+
+{% block title %}Monthly Attendance Summary{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <h4 class="fw-bold mb-0">Monthly Attendance Summary</h4>
+    <div class="small text-muted">{{ employee.full_name }} (<code>{{ employee.employee_id }}</code>)</div>
+  </div>
+  <form method="get" class="d-flex gap-2">
+    <input type="month" name="month" value="{{ month_str }}" class="form-control form-control-sm">
+    <button type="submit" class="btn btn-sm btn-primary">View Month</button>
+  </form>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="stat-card"><div class="small text-muted">Present / WFH</div><div class="fs-3 fw-bold text-success">{{ summary.present }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-card"><div class="small text-muted">Late Days</div><div class="fs-3 fw-bold text-warning">{{ summary.late }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-card"><div class="small text-muted">Absent / Leave</div><div class="fs-3 fw-bold text-danger">{{ summary.absent }} / {{ summary.leave }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-card"><div class="small text-muted">Total Hours</div><div class="fs-3 fw-bold text-primary">{{ summary.total_hours }} hrs</div></div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card-modern p-3 h-100">
+      <h6 class="fw-bold mb-3">Daily Breakdown ({{ month_str }})</h6>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+          <thead><tr><th>Date</th><th>In</th><th>Out</th><th>Hours</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for rec in records %}
+              <tr>
+                <td>{{ rec.date|date:"d M (D)" }}</td>
+                <td>{{ rec.check_in|time:"h:i A"|default:"—" }}</td>
+                <td>{{ rec.check_out|time:"h:i A"|default:"—" }}</td>
+                <td>{{ rec.working_hours }}</td>
+                <td>{% include "components/status_badge.html" with status=rec.status %}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center py-4 text-muted">No attendance records for {{ month_str }}.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card-modern p-3 mb-3">
+      <h6 class="fw-bold mb-3">Apply for Leave / WFH</h6>
+      <form method="post">
+        {% csrf_token %}
+        {% for field in leave_form %}
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<div class="text-danger small">{{ field.errors|striptags }}</div>{% endif %}
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary btn-sm mt-2">Submit Request</button>
+      </form>
+    </div>
+
+    <div class="card-modern p-3">
+      <h6 class="fw-bold mb-2">My Recent Requests</h6>
+      {% for lv in my_leaves %}
+        <div class="border-bottom py-2 d-flex justify-content-between align-items-center small">
+          <div>
+            <strong>{{ lv.get_leave_type_display }}</strong>
+            <div class="text-muted">{{ lv.start_date|date:"d M" }} – {{ lv.end_date|date:"d M" }}</div>
+          </div>
+          <span class="badge {% if lv.status == 'APPROVED' %}badge-soft-success{% elif lv.status == 'REJECTED' %}badge-soft-danger{% else %}badge-soft-warning{% endif %}">{{ lv.get_status_display }}</span>
+        </div>
+      {% empty %}
+        <div class="small text-muted">No leave requests submitted.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

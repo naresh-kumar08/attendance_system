@@ -1,0 +1,131 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Reports &amp; Analytics{% endblock %}
+{% block page_title %}Reports &amp; Analytics{% endblock %}
+
+{% block content %}
+<div class="card-modern p-3 mb-4">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small text-muted mb-1">Report Type</label>
+      <select name="report_type" class="form-select form-select-sm">
+        {% for val, label in report_types %}
+          <option value="{{ val }}" {% if report_type == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small text-muted mb-1">From Date</label>
+      <input type="date" name="date_from" value="{{ date_from }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small text-muted mb-1">To Date</label>
+      <input type="date" name="date_to" value="{{ date_to }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-muted mb-1">Department</label>
+      <select name="department" class="form-select form-select-sm">
+        <option value="">All</option>
+        {% for d in departments %}
+          <option value="{{ d.id }}" {% if dept_id == d.id|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-muted mb-1">Employee</label>
+      <select name="employee" class="form-select form-select-sm">
+        <option value="">All</option>
+        {% for e in employees %}
+          <option value="{{ e.id }}" {% if emp_id == e.id|stringformat:"s" %}selected{% endif %}>{{ e.full_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-1 d-grid">
+      <button type="submit" class="btn btn-sm btn-primary">Run</button>
+    </div>
+  </form>
+
+  <div class="mt-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div class="small text-muted">
+      Showing <strong>{{ report_title }}</strong> ({{ date_from }} to {{ date_to }}) &bull; {{ total_rows }} rows
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'reports:export' 'excel' %}?report_type={{ report_type }}&date_from={{ date_from }}&date_to={{ date_to }}&department={{ dept_id }}&employee={{ emp_id }}" class="btn btn-sm btn-success">
+        <i class="fa-solid fa-file-excel me-1"></i>Excel
+      </a>
+      <a href="{% url 'reports:export' 'csv' %}?report_type={{ report_type }}&date_from={{ date_from }}&date_to={{ date_to }}&department={{ dept_id }}&employee={{ emp_id }}" class="btn btn-sm btn-outline-primary">
+        <i class="fa-solid fa-file-csv me-1"></i>CSV
+      </a>
+      <a href="{% url 'reports:export' 'pdf' %}?report_type={{ report_type }}&date_from={{ date_from }}&date_to={{ date_to }}&department={{ dept_id }}&employee={{ emp_id }}" class="btn btn-sm btn-danger">
+        <i class="fa-solid fa-file-pdf me-1"></i>PDF
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Analytics Charts -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-5">
+    <div class="card-modern p-3 h-100">
+      <h6 class="fw-bold mb-2">Status Distribution</h6>
+      <div style="height: 220px;"><canvas id="reportStatusChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card-modern p-3 h-100">
+      <h6 class="fw-bold mb-2">Average Working Hours by Department</h6>
+      <div style="height: 220px;"><canvas id="reportDeptHoursChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="card-modern p-3">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          {% for h in headers %}<th>{{ h }}</th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            {% for cell in row %}<td>{{ cell }}</td>{% endfor %}
+          </tr>
+        {% empty %}
+          <tr><td colspan="{{ headers|length }}" class="text-center py-4 text-muted">No records available for the selected criteria.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const analytics = {{ analytics_json|safe }};
+  new Chart(document.getElementById("reportStatusChart"), {
+    type: "doughnut",
+    data: {
+      labels: analytics.status_labels,
+      datasets: [{
+        data: analytics.status_values,
+        backgroundColor: ["#16A34A", "#F59E0B", "#DC2626", "#0284C7", "#64748B", "#2563EB"],
+        borderWidth: 0
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "right" } } }
+  });
+
+  new Chart(document.getElementById("reportDeptHoursChart"), {
+    type: "bar",
+    data: {
+      labels: analytics.dept_labels,
+      datasets: [{ label: "Avg Working Hours", data: analytics.dept_avg_hours, backgroundColor: "#2563EB", borderRadius: 6 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+  });
+})();
+</script>
+{% endblock %}

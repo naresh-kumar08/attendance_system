@@ -1,0 +1,138 @@
+{% extends "admin/base_admin.html" %}
+{% load static %}
+
+{% block title %}Face Enrollment | {{ employee.full_name }}{% endblock %}
+{% block page_title %}Biometric Face Enrollment{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card-modern p-3">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h5 class="fw-bold mb-0">{{ employee.full_name }} (<code>{{ employee.employee_id }}</code>)</h5>
+          <div class="small text-muted">
+            {% if is_reenroll %}Re-enrolling face templates (replaces {{ active_samples }} active templates){% else %}First-time biometric face enrollment{% endif %}
+          </div>
+        </div>
+        <a href="{% url 'employees:detail' employee.pk %}" class="btn btn-sm btn-outline-secondary">Back to Profile</a>
+      </div>
+
+      <div class="camera-stage mb-3">
+        <video id="enrollVideo" autoplay playsinline muted></video>
+        <canvas id="enrollOverlay"></canvas>
+        <div class="camera-hud-top">
+          <div id="enrollStatus" class="hud-pill"><span>Start camera to capture 5 face samples</span></div>
+          <div class="hud-pill"><span id="sampleCounter">0 / 5 samples</span></div>
+        </div>
+      </div>
+
+      <div class="form-check mb-3 p-3 rounded border bg-body-tertiary">
+        <input class="form-check-input ms-0 me-2" type="checkbox" id="biometricConsentCheckbox" {% if employee.biometric_consent %}checked{% endif %}>
+        <label class="form-check-label small" for="biometricConsentCheckbox">
+          <strong>Explicit Employee Consent:</strong> I confirm that {{ employee.full_name }} has provided explicit consent to generate and store encrypted mathematical face embeddings solely for attendance verification. Raw camera images are discarded immediately after processing.
+        </label>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2">
+        <button id="startEnrollCamBtn" type="button" class="btn btn-primary"><i class="fa-solid fa-video me-1"></i>Start Camera</button>
+        <button id="captureSampleBtn" type="button" class="btn btn-outline-primary" disabled><i class="fa-solid fa-camera me-1"></i>Capture Sample</button>
+        <button id="autoCaptureBtn" type="button" class="btn btn-outline-info" disabled><i class="fa-solid fa-wand-magic-sparkles me-1"></i>Auto-Capture 5</button>
+        <button id="resetSamplesBtn" type="button" class="btn btn-outline-secondary"><i class="fa-solid fa-rotate-left me-1"></i>Reset</button>
+        <button id="saveEnrollmentBtn" type="button" class="btn btn-success ms-auto" disabled><i class="fa-solid fa-shield-halved me-1"></i>Encrypt &amp; Save Templates</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card-modern p-3 h-100">
+      <h6 class="fw-bold mb-2"><i class="fa-solid fa-images text-primary me-2"></i>Captured Samples (In-Memory Preview)</h6>
+      <p class="small text-muted">Capture 5 samples across slight angles (front, slight left, slight right) for reliable matching. Images are never persisted to disk.</p>
+      <div id="sampleGallery" class="row g-2 mb-3"></div>
+      <div id="enrollResultAlert" class="d-none"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/face_camera.js' %}"></script>
+<script>
+(function () {
+  const gallery = document.getElementById("sampleGallery");
+  const counter = document.getElementById("sampleCounter");
+  const consentBox = document.getElementById("biometricConsentCheckbox");
+  const startBtn = document.getElementById("startEnrollCamBtn");
+  const captureBtn = document.getElementById("captureSampleBtn");
+  const autoBtn = document.getElementById("autoCaptureBtn");
+  const resetBtn = document.getElementById("resetSamplesBtn");
+  const saveBtn = document.getElementById("saveEnrollmentBtn");
+  const resultAlert = document.getElementById("enrollResultAlert");
+
+  const controller = new FaceCameraController({
+    videoId: "enrollVideo",
+    canvasId: "enrollOverlay",
+    statusId: "enrollStatus",
+    detectUrl: "{% url 'face_recognition_app:api_detect_preview' %}",
+    enrollUrl: "{% url 'face_recognition_app:api_enroll_face' employee.pk %}",
+    mode: "enroll",
+    onEnrollSample: (dataUrl, count) => {
+      counter.textContent = `${count} / 5 samples`;
+      const col = document.createElement("div");
+      col.className = "col-4";
+      col.innerHTML = `<div class="border rounded overflow-hidden"><img src="${dataUrl}" class="img-fluid" alt="Sample ${count}"></div>`;
+      gallery.appendChild(col);
+      if (count >= 3) saveBtn.disabled = false;
+    },
+    onEnrollComplete: (data) => {
+      gallery.innerHTML = "";
+      counter.textContent = "0 / 5 samples";
+      saveBtn.disabled = true;
+      resultAlert.className = "alert alert-success small mb-0";
+      resultAlert.innerHTML = `<i class="fa-solid fa-circle-check me-1"></i>${data.message}`;
+      window.PF.showToast(data.message, "success");
+    }
+  });
+
+  startBtn.addEventListener("click", async () => {
+    const ok = await controller.startCamera();
+    if (ok) {
+      startBtn.disabled = true;
+      captureBtn.disabled = false;
+      autoBtn.disabled = false;
+    }
+  });
+
+  captureBtn.addEventListener("click", async () => {
+    if (controller.capturedFrames.length >= 5) {
+      window.PF.showToast("Maximum 5 samples captured. Click Save or Reset.", "info");
+      return;
+    }
+    await controller.captureEnrollmentSample();
+  });
+
+  autoBtn.addEventListener("click", async () => {
+    autoBtn.disabled = true;
+    for (let i = controller.capturedFrames.length; i < 5; i++) {
+      await controller.captureEnrollmentSample();
+      await new Promise((r) => setTimeout(r, 550));
+    }
+    autoBtn.disabled = false;
+  });
+
+  resetBtn.addEventListener("click", () => {
+    controller.resetEnrollmentSamples();
+    gallery.innerHTML = "";
+    counter.textContent = "0 / 5 samples";
+    saveBtn.disabled = true;
+    resultAlert.className = "d-none";
+  });
+
+  saveBtn.addEventListener("click", async () => {
+    saveBtn.disabled = true;
+    const res = await controller.submitEnrollment(consentBox.checked);
+    if (!res.ok) saveBtn.disabled = false;
+  });
+})();
+</script>
+{% endblock %}

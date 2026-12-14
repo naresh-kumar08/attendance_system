@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block shell %}
+<div class="min-vh-100 d-flex flex-column">
+  <header class="topbar">
+    <div class="d-flex align-items-center gap-2">
+      <img src="{% static 'images/logo.svg' %}" alt="Logo" width="34" height="34">
+      <div>
+        <div class="fw-bold lh-sm">{{ site_rules.company_name|default:"PulseFace HRMS" }}</div>
+        <div class="small text-muted">Employee Attendance Portal</div>
+      </div>
+    </div>
+
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <a href="{% url 'attendance:employee_attendance' %}" class="btn btn-sm {% if request.resolver_match.url_name == 'employee_attendance' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+        <i class="fa-solid fa-camera me-1"></i>Mark Attendance
+      </a>
+      <a href="{% url 'attendance:employee_history' %}" class="btn btn-sm {% if request.resolver_match.url_name == 'employee_history' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+        <i class="fa-solid fa-clock-rotate-left me-1"></i>My History
+      </a>
+      <a href="{% url 'attendance:employee_summary' %}" class="btn btn-sm {% if request.resolver_match.url_name == 'employee_summary' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+        <i class="fa-solid fa-calendar-check me-1"></i>Monthly Summary
+      </a>
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-theme-toggle title="Toggle Theme">
+        <i class="fa-solid fa-moon" data-theme-icon></i>
+      </button>
+      <div class="dropdown">
+        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+          <i class="fa-solid fa-user me-1"></i>{{ request.user.username }}
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow">
+          <li><a class="dropdown-item" href="{% url 'accounts:change_password' %}"><i class="fa-solid fa-key me-2"></i>Change Password</a></li>
+          <li>
+            <form method="post" action="{% url 'accounts:logout' %}">
+              {% csrf_token %}
+              <button type="submit" class="dropdown-item text-danger"><i class="fa-solid fa-right-from-bracket me-2"></i>Logout</button>
+            </form>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </header>
+
+  <main class="container py-4 flex-1">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endblock %}

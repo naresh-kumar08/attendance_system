@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Sign In | {{ site_rules.company_name|default:"Employee Atternance" }}{% endblock %}
+
+{% block shell %}
+<div class="min-vh-100 d-flex align-items-center justify-content-center p-3"
+  style="background: radial-gradient(circle at top right, rgba(37,99,235,0.14), transparent 45%), var(--pf-bg);">
+  <div class="card-modern overflow-hidden w-100" style="max-width: 940px;">
+    <div class="row g-0">
+      <div class="col-lg-5 d-none d-lg-flex flex-column justify-content-between p-4 text-white"
+        style="background: linear-gradient(155deg, #0F172A 0%, #1E3A8A 100%);">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-4">
+            <img src="{% static 'images/logo.svg' %}" alt="Logo" width="38" height="38">
+            <span class="fs-5 fw-bold">{{ site_rules.company_name|default:"PulseFace HRMS" }}</span>
+          </div>
+          <h2 class="fw-bold mb-3">Biometric Face Attendance Platform</h2>
+          <p class="text-white-50 small mb-4">
+
+          </p>
+        </div>
+        <div class="small text-white-50">
+          <div class="d-flex align-items-center gap-2 mb-2"><i class="fa-solid fa-shield-halved text-info"></i>
+            Encrypted Biometric Storage</div>
+          <div class="d-flex align-items-center gap-2 mb-2"><i class="fa-solid fa-eye text-info"></i> Active &amp;
+            Passive Liveness Check</div>
+          <div class="d-flex align-items-center gap-2"><i class="fa-solid fa-chart-line text-info"></i> Automated Shift
+            &amp; Overtime Tracking</div>
+        </div>
+      </div>
+
+      <div class="col-lg-7 p-4 p-md-5">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <div>
+            <h3 class="fw-bold mb-1">Welcome Back</h3>
+            <p class="text-muted small mb-0">Sign in Employee to continue</p>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle" data-theme-toggle
+            title="Toggle Dark/Light Theme">
+            <i class="fa-solid fa-moon" data-theme-icon></i>
+          </button>
+        </div>
+
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger py-2 small">
+          {% for err in form.non_field_errors %}{{ err }}{% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Username or Email</label>
+            {{ form.username }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Password</label>
+            {{ form.password }}
+          </div>
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="form-check">
+              {{ form.remember_me }}
+              <label class="form-check-label small" for="{{ form.remember_me.id_for_label }}">Keep me signed in</label>
+            </div>
+            <span class="small text-muted" data-live-clock></span>
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg w-100 fw-semibold">
+            <i class="fa-solid fa-right-to-bracket me-2"></i>Sign In
+          </button>
+        </form>
+
+        <div class="mt-4 pt-3 border-top small text-muted">
+
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

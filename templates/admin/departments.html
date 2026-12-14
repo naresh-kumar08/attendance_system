@@ -1,0 +1,73 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Departments | {{ site_rules.company_name|default:"PulseFace HRMS" }}{% endblock %}
+{% block page_title %}Department Management{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card-modern p-3">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <form method="get" class="d-flex gap-2">
+          <input type="text" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="Search departments...">
+          <button class="btn btn-sm btn-primary" type="submit">Search</button>
+        </form>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr><th>Code</th><th>Name</th><th>Active Staff</th><th>Status</th><th class="text-end">Actions</th></tr>
+          </thead>
+          <tbody>
+            {% for d in departments %}
+              <tr>
+                <td><code>{{ d.code }}</code></td>
+                <td>
+                  <div class="fw-semibold">{{ d.name }}</div>
+                  <div class="small text-muted">{{ d.description|truncatechars:65 }}</div>
+                </td>
+                <td><span class="badge badge-soft-primary">{{ d.employee_count }}</span></td>
+                <td>
+                  {% if d.is_active %}<span class="badge badge-soft-success">Active</span>
+                  {% else %}<span class="badge badge-soft-muted">Inactive</span>{% endif %}
+                </td>
+                <td class="text-end text-nowrap">
+                  <a href="{% url 'departments:edit' d.pk %}" class="btn btn-sm btn-outline-secondary"><i class="fa-solid fa-pen"></i></a>
+                  <form method="post" action="{% url 'departments:delete' d.pk %}" class="d-inline" onsubmit="return confirm('Delete or deactivate {{ d.name }}?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button>
+                  </form>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center py-4 text-muted">No departments created yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card-modern p-3">
+      <h6 class="fw-bold mb-3"><i class="fa-solid fa-plus text-primary me-2"></i>Add Department</h6>
+      <form method="post" action="{% url 'departments:create' %}">
+        {% csrf_token %}
+        {% for field in form %}
+          <div class="mb-3">
+            {% if field.name == 'is_active' %}
+              <div class="form-check">
+                {{ field }} <label class="form-check-label small fw-semibold">{{ field.label }}</label>
+              </div>
+            {% else %}
+              <label class="form-label small fw-semibold">{{ field.label }}</label>
+              {{ field }}
+            {% endif %}
+          </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary w-100">Create Department</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

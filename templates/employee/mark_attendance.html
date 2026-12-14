@@ -1,0 +1,131 @@
+{% extends "employee/base_employee.html" %}
+{% load static %}
+
+{% block title %}Mark Attendance | {{ site_rules.company_name|default:"PulseFace HRMS" }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center g-4">
+  <div class="col-lg-8">
+    <div class="card-modern p-4">
+      <!-- Simple Employee Header -->
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3 pb-3 border-bottom">
+        <div class="d-flex align-items-center gap-3">
+          <img src="{% static 'images/logo.svg' %}" alt="Company Logo" width="44" height="44">
+          <div>
+            <h4 class="fw-bold mb-0">Welcome, {{ employee.full_name|default:request.user.username }}</h4>
+            <div class="small text-muted">
+              {% if employee %}<code>{{ employee.employee_id }}</code> &bull; {{ employee.department.name|default:"Staff" }}{% endif %}
+            </div>
+          </div>
+        </div>
+        <div class="text-md-end">
+          <div class="fw-bold fs-5" data-live-clock></div>
+          <div class="small text-muted" data-live-date></div>
+        </div>
+      </div>
+
+      <!-- Current Action Status -->
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 p-3 rounded border bg-body-tertiary">
+        <div>
+          <span class="small text-muted d-block">Today's Status ({{ today|date:"d M Y" }})</span>
+          {% if today_record %}
+            <span class="fw-semibold">
+              Check In: {{ today_record.check_in|time:"h:i A"|default:"—" }} &bull;
+              Check Out: {{ today_record.check_out|time:"h:i A"|default:"—" }}
+            </span>
+          {% else %}
+            <span class="fw-semibold">Not checked in yet today</span>
+          {% endif %}
+        </div>
+        <div>
+          {% if next_action == 'Check In' %}
+            <span class="badge badge-soft-primary fs-6 px-3 py-2">Next Action: Check In</span>
+          {% elif next_action == 'Check Out' %}
+            <span class="badge badge-soft-warning fs-6 px-3 py-2">Next Action: Check Out</span>
+          {% else %}
+            <span class="badge badge-soft-success fs-6 px-3 py-2"><i class="fa-solid fa-check-double me-1"></i>Completed Today</span>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if employee and employee.face_registration_status != 'REGISTERED' %}
+        <div class="alert alert-warning mb-3">
+          <i class="fa-solid fa-triangle-exclamation me-2"></i>
+          Your face biometrics are not registered yet. Please contact your Administrator to complete face enrollment before using camera attendance.
+        </div>
+      {% endif %}
+
+      <!-- Live Camera Feed -->
+      <div class="camera-stage mb-3">
+        <video id="empVideo" autoplay playsinline muted></video>
+        <canvas id="empOverlay"></canvas>
+        <div class="camera-hud-top">
+          <div id="empCamStatus" class="hud-pill"><span>Allow camera access to begin</span></div>
+          <div class="hud-pill"><i class="fa-solid fa-shield-halved text-info"></i> Live Verification</div>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2 mb-3 flex-wrap">
+        <button id="empStartCamBtn" type="button" class="btn btn-primary" {% if next_action == 'Completed' %}disabled{% endif %}>
+          <i class="fa-solid fa-video me-1"></i>Enable Camera &amp; Detect Face
+        </button>
+        <button id="empVerifyNowBtn" type="button" class="btn btn-success" disabled>
+          <i class="fa-solid fa-face-smile me-1"></i>Verify &amp; {{ next_action }}
+        </button>
+      </div>
+
+      <div id="empResultBox" class="d-none"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/face_camera.js' %}"></script>
+<script>
+(function () {
+  const startBtn = document.getElementById("empStartCamBtn");
+  const verifyBtn = document.getElementById("empVerifyNowBtn");
+  const resultBox = document.getElementById("empResultBox");
+
+  const controller = new FaceCameraController({
+    videoId: "empVideo",
+    canvasId: "empOverlay",
+    statusId: "empCamStatus",
+    detectUrl: "{% url 'face_recognition_app:api_detect_preview' %}",
+    markUrl: "{% url 'face_recognition_app:api_mark_attendance' %}",
+    mode: "attendance",
+    onAttendanceSuccess: (data) => {
+      resultBox.className = "alert alert-success border-0 shadow-sm mb-0";
+      resultBox.innerHTML = `
+        <h5 class="fw-bold mb-2"><i class="fa-solid fa-circle-check me-2"></i>${data.message}</h5>
+        <div class="row g-2 small">
+          <div class="col-sm-6"><strong>Employee Name:</strong> ${data.employee_name}</div>
+          <div class="col-sm-6"><strong>Employee ID:</strong> ${data.employee_id}</div>
+          <div class="col-sm-4"><strong>Date:</strong> ${data.date}</div>
+          <div class="col-sm-4"><strong>Time:</strong> ${data.time}</div>
+          <div class="col-sm-4"><strong>Status:</strong> <span class="badge bg-success">${data.status}</span></div>
+        </div>
+      `;
+      window.PF.showToast(`${data.action_label} recorded at ${data.time}!`, "success");
+      controller.stopCamera();
+      verifyBtn.disabled = true;
+    },
+    onAttendanceError: (msg) => {
+      resultBox.className = "alert alert-danger border-0 shadow-sm mb-0";
+      resultBox.innerHTML = `<i class="fa-solid fa-circle-exclamation me-2"></i>${msg}`;
+    }
+  });
+
+  startBtn.addEventListener("click", async () => {
+    const ok = await controller.startCamera();
+    if (ok) {
+      startBtn.disabled = true;
+      verifyBtn.disabled = false;
+    }
+  });
+
+  verifyBtn.addEventListener("click", () => controller.runAttendanceBurst());
+})();
+</script>
+{% endblock %}

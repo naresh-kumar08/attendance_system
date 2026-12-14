@@ -1,0 +1,250 @@
+{% extends "admin/base_admin.html" %}
+{% load static %}
+
+{% block title %}Admin Dashboard | {{ site_rules.company_name|default:"PulseFace HRMS" }}{% endblock %}
+{% block page_title %}Attendance Overview{% endblock %}
+
+{% block content %}
+<!-- Date Range Filters -->
+<div class="card-modern p-3 mb-4">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-12 col-lg-auto">
+      <div class="btn-group flex-wrap" role="group">
+        <a href="?range=today" class="btn btn-sm {% if range_key == 'today' %}btn-primary{% else %}btn-outline-secondary{% endif %}">Today</a>
+        <a href="?range=yesterday" class="btn btn-sm {% if range_key == 'yesterday' %}btn-primary{% else %}btn-outline-secondary{% endif %}">Yesterday</a>
+        <a href="?range=week" class="btn btn-sm {% if range_key == 'week' %}btn-primary{% else %}btn-outline-secondary{% endif %}">This Week</a>
+        <a href="?range=month" class="btn btn-sm {% if range_key == 'month' %}btn-primary{% else %}btn-outline-secondary{% endif %}">This Month</a>
+      </div>
+    </div>
+    <input type="hidden" name="range" value="custom">
+    <div class="col-6 col-md-3 col-lg-2">
+      <label class="form-label small text-muted mb-1">From</label>
+      <input type="date" name="start_date" value="{{ start_date }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-6 col-md-3 col-lg-2">
+      <label class="form-label small text-muted mb-1">To</label>
+      <input type="date" name="end_date" value="{{ end_date }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-12 col-md-auto">
+      <button type="submit" class="btn btn-sm btn-primary"><i class="fa-solid fa-filter me-1"></i>Apply Custom</button>
+    </div>
+    <div class="col-12 col-lg ms-lg-auto text-lg-end">
+      <a href="{% url 'attendance:kiosk' %}" class="btn btn-sm btn-success"><i class="fa-solid fa-camera me-1"></i>Launch Face Kiosk</a>
+    </div>
+  </form>
+</div>
+
+<!-- KPI Stat Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="stat-card h-100">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="small text-muted fw-semibold">Total Employees</span>
+        <span class="stat-icon badge-soft-primary"><i class="fa-solid fa-users"></i></span>
+      </div>
+      <div class="fs-3 fw-bold">{{ total_employees }}</div>
+      <div class="small text-muted">Active workforce</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="stat-card h-100">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="small text-muted fw-semibold">Present</span>
+        <span class="stat-icon badge-soft-success"><i class="fa-solid fa-user-check"></i></span>
+      </div>
+      <div class="fs-3 fw-bold text-success">{{ present_today }}</div>
+      <div class="small text-muted">{{ snapshot_date|date:"d M Y" }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="stat-card h-100">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="small text-muted fw-semibold">Absent</span>
+        <span class="stat-icon badge-soft-danger"><i class="fa-solid fa-user-xmark"></i></span>
+      </div>
+      <div class="fs-3 fw-bold text-danger">{{ absent_today }}</div>
+      <div class="small text-muted">{{ snapshot_date|date:"d M Y" }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="stat-card h-100">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="small text-muted fw-semibold">Late Today</span>
+        <span class="stat-icon badge-soft-warning"><i class="fa-solid fa-clock"></i></span>
+      </div>
+      <div class="fs-3 fw-bold text-warning">{{ late_today }}</div>
+      <div class="small text-muted">Past grace window</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="stat-card h-100">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="small text-muted fw-semibold">On Leave</span>
+        <span class="stat-icon badge-soft-info"><i class="fa-solid fa-plane-departure"></i></span>
+      </div>
+      <div class="fs-3 fw-bold">{{ on_leave_today }}</div>
+      <div class="small text-muted">Approved leave</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="stat-card h-100">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="small text-muted fw-semibold">Attendance %</span>
+        <span class="stat-icon badge-soft-primary"><i class="fa-solid fa-chart-simple"></i></span>
+      </div>
+      <div class="fs-3 fw-bold text-primary">{{ attendance_pct }}%</div>
+      <div class="small text-muted">Daily rate</div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Grid -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-8">
+    <div class="card-modern p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0"><i class="fa-solid fa-chart-column text-primary me-2"></i>Weekly Attendance Overview (Last 7 Days)</h6>
+      </div>
+      <div style="height: 270px;"><canvas id="weeklyChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card-modern p-3 h-100">
+      <h6 class="fw-bold mb-3"><i class="fa-solid fa-chart-pie text-primary me-2"></i>Present vs Absent Breakdown</h6>
+      <div style="height: 270px;"><canvas id="donutChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card-modern p-3 h-100">
+      <h6 class="fw-bold mb-3"><i class="fa-solid fa-chart-line text-primary me-2"></i>Monthly Attendance Trend (30 Days %)</h6>
+      <div style="height: 250px;"><canvas id="monthlyChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card-modern p-3 h-100">
+      <h6 class="fw-bold mb-3"><i class="fa-solid fa-building text-primary me-2"></i>Department-wise Attendance</h6>
+      <div style="height: 250px;"><canvas id="departmentChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Attendance Table -->
+<div class="card-modern p-3">
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h6 class="fw-bold mb-0"><i class="fa-solid fa-clock-rotate-left text-primary me-2"></i>Recent Attendance ({{ start_date }} to {{ end_date }})</h6>
+    <a href="{% url 'attendance:history' %}" class="btn btn-sm btn-outline-primary">View All Records</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Employee</th>
+          <th>Employee ID</th>
+          <th>Date</th>
+          <th>Check In</th>
+          <th>Check Out</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rec in recent_attendance %}
+          <tr>
+            <td>
+              <div class="fw-semibold">{{ rec.employee.full_name }}</div>
+              <div class="small text-muted">{{ rec.employee.department.name|default:"Unassigned" }}</div>
+            </td>
+            <td><code>{{ rec.employee.employee_id }}</code></td>
+            <td>{{ rec.date|date:"d M Y" }}</td>
+            <td>{% if rec.check_in %}{{ rec.check_in|time:"h:i A" }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+            <td>{% if rec.check_out %}{{ rec.check_out|time:"h:i A" }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+            <td>{% include "components/status_badge.html" with status=rec.status %}</td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="6" class="text-center py-4 text-muted">No attendance records found for this date range.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const payload = {{ chart_json|safe }};
+
+  new Chart(document.getElementById("weeklyChart"), {
+    type: "bar",
+    data: {
+      labels: payload.weekly.labels,
+      datasets: [
+        { label: "Present", data: payload.weekly.present, backgroundColor: "#16A34A", borderRadius: 6 },
+        { label: "Late", data: payload.weekly.late, backgroundColor: "#F59E0B", borderRadius: 6 },
+        { label: "Absent", data: payload.weekly.absent, backgroundColor: "#DC2626", borderRadius: 6 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+    }
+  });
+
+  new Chart(document.getElementById("donutChart"), {
+    type: "doughnut",
+    data: {
+      labels: payload.summary_donut.labels,
+      datasets: [{
+        data: payload.summary_donut.values,
+        backgroundColor: ["#16A34A", "#F59E0B", "#DC2626", "#2563EB"],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: "66%",
+      plugins: { legend: { position: "bottom" } }
+    }
+  });
+
+  new Chart(document.getElementById("monthlyChart"), {
+    type: "line",
+    data: {
+      labels: payload.monthly.labels,
+      datasets: [{
+        label: "Attendance %",
+        data: payload.monthly.rates,
+        borderColor: "#2563EB",
+        backgroundColor: "rgba(37, 99, 235, 0.12)",
+        fill: true,
+        tension: 0.35
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { y: { beginAtZero: true, max: 100 } }
+    }
+  });
+
+  new Chart(document.getElementById("departmentChart"), {
+    type: "bar",
+    data: {
+      labels: payload.department.labels,
+      datasets: [
+        { label: "Present", data: payload.department.present, backgroundColor: "#2563EB", borderRadius: 5 },
+        { label: "Absent", data: payload.department.absent, backgroundColor: "#EF4444", borderRadius: 5 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+    }
+  });
+})();
+</script>
+{% endblock %}

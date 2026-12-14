@@ -1,0 +1,42 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}{{ mode }} Admin Account{% endblock %}
+{% block page_title %}{{ mode }} Admin Account{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-7">
+    <div class="card-modern p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">{{ mode }} Administrator{% if target_user %}: {{ target_user.username }}{% endif %}</h5>
+        <a href="{% url 'accounts:admin_account_list' %}" class="btn btn-sm btn-outline-secondary">Back</a>
+      </div>
+
+      <form method="post">
+        {% csrf_token %}
+        <div class="row g-3">
+          {% for field in form %}
+            {% if field.field.widget.input_type == 'checkbox' %}
+              <div class="col-md-6">
+                <div class="form-check p-2 border rounded">
+                  {{ field }} <label class="form-check-label small fw-semibold ms-1">{{ field.label }}</label>
+                </div>
+              </div>
+            {% else %}
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors|striptags }}</div>{% endif %}
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+        <div class="mt-4 d-flex gap-2">
+          <button type="submit" class="btn btn-primary">Save Admin Account</button>
+          <a href="{% url 'accounts:admin_account_list' %}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
