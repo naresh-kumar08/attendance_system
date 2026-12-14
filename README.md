@@ -86,7 +86,7 @@ The system reduces manual work, minimizes attendance errors, and provides a cent
 | Bootstrap | Responsive UI |
 | OpenCV | Face Detection |
 | Face Recognition | Facial Identification |
-| SQLite / MySQL | Database Management |
+| SQLite / PostgreSQL | Database Management |
 
 ---
 
